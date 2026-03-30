@@ -1,0 +1,554 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Politisches Tauziehen</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Segoe UI', sans-serif;
+      background: #1a1a2e;
+      color: #eee;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      overflow: hidden;
+    }
+
+    h1 {
+      font-size: 2rem;
+      margin-bottom: 0.3rem;
+      text-align: center;
+      text-shadow: 0 0 20px rgba(255,255,255,0.3);
+    }
+
+    .subtitle {
+      color: #aaa;
+      margin-bottom: 2rem;
+      font-size: 0.9rem;
+    }
+
+    /* Arena */
+    .arena {
+      width: 700px;
+      max-width: 95vw;
+      background: #16213e;
+      border-radius: 20px;
+      padding: 2rem;
+      border: 1px solid #0f3460;
+      box-shadow: 0 10px 40px rgba(0,0,0,0.5);
+    }
+
+    /* Scoreboard */
+    .scoreboard {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 1.5rem;
+    }
+
+    .party {
+      text-align: center;
+      flex: 1;
+    }
+
+    .party-name {
+      font-size: 1.3rem;
+      font-weight: bold;
+      margin-bottom: 0.2rem;
+    }
+
+    .afd .party-name { color: #009de0; }
+    .linke .party-name { color: #be3075; }
+
+    .party-score {
+      font-size: 2.5rem;
+      font-weight: bold;
+    }
+
+    .party-emoji { font-size: 2.5rem; }
+
+    .vs { font-size: 1.5rem; color: #555; font-weight: bold; }
+
+    /* Progress bar (Tauziehen) */
+    .tug-container {
+      background: #0f3460;
+      border-radius: 30px;
+      height: 40px;
+      position: relative;
+      overflow: hidden;
+      margin-bottom: 1.5rem;
+      border: 2px solid #1a4a7a;
+    }
+
+    .tug-bar-afd {
+      position: absolute;
+      left: 0; top: 0; bottom: 0;
+      background: linear-gradient(90deg, #004f7c, #009de0);
+      transition: width 0.15s ease;
+    }
+
+    .tug-bar-linke {
+      position: absolute;
+      right: 0; top: 0; bottom: 0;
+      background: linear-gradient(90deg, #be3075, #8b1a52);
+      transition: width 0.15s ease;
+    }
+
+    .tug-center {
+      position: absolute;
+      left: 50%;
+      transform: translateX(-50%);
+      top: 0; bottom: 0;
+      width: 4px;
+      background: #eee;
+      opacity: 0.3;
+    }
+
+    .tug-rope {
+      position: absolute;
+      left: 0; right: 0; top: 50%;
+      transform: translateY(-50%);
+      text-align: center;
+      font-size: 1.1rem;
+      pointer-events: none;
+      z-index: 10;
+    }
+
+    /* Battle area */
+    .battle-area {
+      display: flex;
+      gap: 1rem;
+      margin-bottom: 1.5rem;
+    }
+
+    .btn-party {
+      flex: 1;
+      padding: 1.2rem;
+      font-size: 1.1rem;
+      border: none;
+      border-radius: 12px;
+      cursor: pointer;
+      font-weight: bold;
+      transition: transform 0.1s, opacity 0.1s;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .btn-party:active { transform: scale(0.95); }
+
+    .btn-afd {
+      background: linear-gradient(135deg, #009de0, #005f87);
+      color: white;
+    }
+
+    .btn-linke {
+      background: linear-gradient(135deg, #be3075, #7a1b4b);
+      color: white;
+    }
+
+    .btn-party:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .btn-label { display: block; font-size: 0.8rem; opacity: 0.8; margin-top: 0.3rem; font-weight: normal; }
+
+    /* Quote box */
+    .quote-box {
+      background: #0f3460;
+      border-radius: 10px;
+      padding: 1rem;
+      min-height: 60px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      font-style: italic;
+      color: #ccc;
+      margin-bottom: 1.5rem;
+      border-left: 4px solid #555;
+      transition: border-color 0.3s;
+      font-size: 0.95rem;
+    }
+
+    .quote-box.afd-quote { border-color: #009de0; }
+    .quote-box.linke-quote { border-color: #be3075; }
+
+    /* Timer */
+    .timer-bar-container {
+      background: #0a0a1a;
+      border-radius: 10px;
+      height: 12px;
+      overflow: hidden;
+      margin-bottom: 1.5rem;
+    }
+
+    .timer-bar {
+      height: 100%;
+      background: linear-gradient(90deg, #4ecca3, #45b393);
+      transition: width 0.1s linear;
+      border-radius: 10px;
+    }
+
+    /* Status */
+    .status {
+      text-align: center;
+      font-size: 1rem;
+      color: #aaa;
+      margin-bottom: 1rem;
+    }
+
+    /* Winner overlay */
+    .winner-screen {
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      padding: 1rem 0;
+    }
+
+    .winner-screen.show { display: flex; }
+
+    .winner-title {
+      font-size: 2.5rem;
+      font-weight: bold;
+      margin-bottom: 0.5rem;
+    }
+
+    .winner-subtitle { color: #aaa; margin-bottom: 1.5rem; }
+
+    .btn-restart {
+      background: linear-gradient(135deg, #4ecca3, #2e9e7a);
+      color: #1a1a2e;
+      border: none;
+      padding: 0.9rem 2rem;
+      border-radius: 10px;
+      font-size: 1.1rem;
+      font-weight: bold;
+      cursor: pointer;
+      transition: transform 0.1s;
+    }
+
+    .btn-restart:hover { transform: scale(1.05); }
+
+    /* Game container toggle */
+    .game-content { display: block; }
+
+    /* Floating +1 animation */
+    .float-point {
+      position: fixed;
+      font-size: 1.5rem;
+      font-weight: bold;
+      pointer-events: none;
+      animation: floatUp 0.8s ease-out forwards;
+      z-index: 999;
+    }
+
+    @keyframes floatUp {
+      0% { opacity: 1; transform: translateY(0); }
+      100% { opacity: 0; transform: translateY(-60px); }
+    }
+
+    /* Round indicator */
+    .round-info {
+      text-align: center;
+      font-size: 0.85rem;
+      color: #666;
+      margin-bottom: 0.5rem;
+    }
+
+    .combo {
+      text-align: center;
+      font-size: 0.85rem;
+      min-height: 1.2rem;
+      color: #f9a825;
+      font-weight: bold;
+    }
+  </style>
+</head>
+<body>
+
+<h1>🗳️ Politisches Tauziehen</h1>
+<p class="subtitle">Satire-Minispiel · Wer zieht den kürzeren?</p>
+
+<div class="arena">
+  <div class="game-content" id="gameContent">
+
+    <div class="round-info" id="roundInfo">Runde 1 / 3</div>
+
+    <div class="scoreboard">
+      <div class="party afd">
+        <div class="party-emoji">🔵</div>
+        <div class="party-name">AFD</div>
+        <div class="party-score" id="scoreAfd">0</div>
+      </div>
+      <div class="vs">VS</div>
+      <div class="party linke">
+        <div class="party-emoji">🔴</div>
+        <div class="party-name">Linke</div>
+        <div class="party-score" id="scoreLinke">0</div>
+      </div>
+    </div>
+
+    <div class="tug-container">
+      <div class="tug-bar-afd" id="tugAfd" style="width:50%"></div>
+      <div class="tug-bar-linke" id="tugLinke" style="width:50%"></div>
+      <div class="tug-center"></div>
+      <div class="tug-rope" id="tugRope">⚖️</div>
+    </div>
+
+    <div class="timer-bar-container">
+      <div class="timer-bar" id="timerBar" style="width:100%"></div>
+    </div>
+
+    <div class="quote-box" id="quoteBox">Klicke auf deinen Button um loszulegen!</div>
+    <div class="combo" id="comboText"></div>
+
+    <div class="battle-area">
+      <button class="btn-party btn-afd" id="btnAfd" onclick="click_party('afd', event)">
+        🔵 AFD klicken!
+        <span class="btn-label">„Wir sind das Volk"</span>
+      </button>
+      <button class="btn-party btn-linke" id="btnLinke" onclick="click_party('linke', event)">
+        🔴 Linke klicken!
+        <span class="btn-label">„Zusammen sind wir stark"</span>
+      </button>
+    </div>
+
+    <div class="status" id="status">Spieler links = AFD · Spieler rechts = Linke</div>
+  </div>
+
+  <div class="winner-screen" id="winnerScreen">
+    <div class="winner-title" id="winnerTitle">🎉</div>
+    <div class="winner-subtitle" id="winnerSubtitle"></div>
+    <div style="font-size:0.85rem;color:#555;margin-bottom:1rem;">
+      (Satire – beide Parteien verlieren immer ein bisschen 😄)
+    </div>
+    <button class="btn-restart" onclick="restartGame()">🔄 Nochmal spielen</button>
+  </div>
+</div>
+
+<script>
+const quotes = {
+  afd: [
+    "„Das Boot ist voll!" 🚢",
+    "„Wir wollen unser Land zurück!" 🇩🇪",
+    "„Altparteien versagen!" 📰",
+    "„Deutschland zuerst!" 🏆",
+    "„Lügenpresse!" 📺",
+    "„Grenzen schließen!" 🚧",
+    "„Klimawandel? Eher Klimahysterie!" 🌡️",
+    "„Wir sind die Alternative!" ✊",
+  ],
+  linke: [
+    "„Enteignet die Reichen!" 💰",
+    "„Solidarität statt Konkurrenz!" ✊",
+    "„Kapitalismus abschaffen!" ☭",
+    "„Wohnraum ist kein Spekulationsobjekt!" 🏠",
+    "„Hoch die internationale Solidarität!" 🌍",
+    "„Antifaschismus ist Pflicht!" ✊",
+    "„Mehr Sozialismus wagen!" 📕",
+    "„Frieden schaffen ohne Waffen!" 🕊️",
+  ]
+};
+
+const comboMessages = ["Combo x2! 🔥", "Combo x3! 💥", "Combo x4! ⚡", "Combo x5! 🌟", "ULTRA COMBO! 🚀"];
+
+let tugPosition = 50; // 50 = center, 0 = AFD gewinnt, 100 = Linke gewinnt
+let scoreAfd = 0;
+let scoreLinke = 0;
+let currentRound = 1;
+const totalRounds = 3;
+let roundTime = 15;
+let timeLeft = roundTime;
+let timerInterval = null;
+let gameActive = false;
+let comboAfd = 0;
+let comboLinke = 0;
+let lastClicker = null;
+
+function startRound() {
+  tugPosition = 50;
+  timeLeft = roundTime;
+  gameActive = true;
+  comboAfd = 0;
+  comboLinke = 0;
+  lastClicker = null;
+
+  document.getElementById('btnAfd').disabled = false;
+  document.getElementById('btnLinke').disabled = false;
+  document.getElementById('roundInfo').textContent = `Runde ${currentRound} / ${totalRounds}`;
+  document.getElementById('status').textContent = `⏱️ ${timeLeft}s – Klickt so schnell wie möglich!`;
+  document.getElementById('comboText').textContent = '';
+
+  updateTug();
+
+  clearInterval(timerInterval);
+  timerInterval = setInterval(() => {
+    timeLeft -= 0.1;
+    const pct = (timeLeft / roundTime) * 100;
+    document.getElementById('timerBar').style.width = Math.max(0, pct) + '%';
+    document.getElementById('status').textContent = `⏱️ ${Math.ceil(timeLeft)}s – Klickt so schnell wie möglich!`;
+
+    if (timeLeft <= 0) {
+      endRound();
+    }
+  }, 100);
+}
+
+function click_party(party, event) {
+  if (!gameActive) {
+    gameActive = true;
+    startRound();
+    return;
+  }
+
+  const pull = 3;
+  let q;
+
+  if (party === 'afd') {
+    tugPosition = Math.max(0, tugPosition - pull);
+    comboAfd++;
+    comboLinke = 0;
+    lastClicker = 'afd';
+    q = quotes.afd[Math.floor(Math.random() * quotes.afd.length)];
+    document.getElementById('quoteBox').className = 'quote-box afd-quote';
+    showCombo(comboAfd, '#009de0', event);
+  } else {
+    tugPosition = Math.min(100, tugPosition + pull);
+    comboLinke++;
+    comboAfd = 0;
+    lastClicker = 'linke';
+    q = quotes.linke[Math.floor(Math.random() * quotes.linke.length)];
+    document.getElementById('quoteBox').className = 'quote-box linke-quote';
+    showCombo(comboLinke, '#be3075', event);
+  }
+
+  document.getElementById('quoteBox').textContent = q;
+  updateTug();
+
+  if (tugPosition <= 0 || tugPosition >= 100) {
+    endRound();
+  }
+}
+
+function showCombo(combo, color, event) {
+  // Floating point
+  const el = document.createElement('div');
+  el.className = 'float-point';
+  el.style.color = color;
+  el.style.left = (event.clientX - 10) + 'px';
+  el.style.top = (event.clientY - 10) + 'px';
+  el.textContent = combo >= 5 ? '🚀+' + combo : '+1';
+  document.body.appendChild(el);
+  setTimeout(() => el.remove(), 800);
+
+  // Combo text
+  if (combo >= 2) {
+    const idx = Math.min(combo - 2, comboMessages.length - 1);
+    document.getElementById('comboText').textContent = comboMessages[idx];
+  } else {
+    document.getElementById('comboText').textContent = '';
+  }
+}
+
+function updateTug() {
+  const afdWidth = 100 - tugPosition;
+  const linkeWidth = tugPosition;
+  document.getElementById('tugAfd').style.width = afdWidth + '%';
+  document.getElementById('tugLinke').style.width = linkeWidth + '%';
+
+  // Move rope emoji
+  const rope = document.getElementById('tugRope');
+  if (tugPosition < 40) rope.textContent = '⬅️';
+  else if (tugPosition > 60) rope.textContent = '➡️';
+  else rope.textContent = '⚖️';
+}
+
+function endRound() {
+  clearInterval(timerInterval);
+  gameActive = false;
+  document.getElementById('btnAfd').disabled = true;
+  document.getElementById('btnLinke').disabled = true;
+
+  let roundWinner;
+  if (tugPosition < 50) {
+    roundWinner = 'afd';
+    scoreAfd++;
+    document.getElementById('scoreAfd').textContent = scoreAfd;
+    document.getElementById('status').textContent = '🔵 AFD gewinnt diese Runde!';
+  } else if (tugPosition > 50) {
+    roundWinner = 'linke';
+    scoreLinke++;
+    document.getElementById('scoreLinke').textContent = scoreLinke;
+    document.getElementById('status').textContent = '🔴 Linke gewinnen diese Runde!';
+  } else {
+    document.getElementById('status').textContent = '🤝 Unentschieden – beide verlieren!';
+  }
+
+  if (currentRound >= totalRounds || scoreAfd >= 2 || scoreLinke >= 2) {
+    setTimeout(showWinner, 1200);
+  } else {
+    currentRound++;
+    document.getElementById('status').textContent += ' · Nächste Runde startet...';
+    setTimeout(() => {
+      document.getElementById('btnAfd').disabled = false;
+      document.getElementById('btnLinke').disabled = false;
+      startRound();
+    }, 2000);
+  }
+}
+
+function showWinner() {
+  document.getElementById('gameContent').style.display = 'none';
+  const ws = document.getElementById('winnerScreen');
+  ws.classList.add('show');
+
+  const title = document.getElementById('winnerTitle');
+  const sub = document.getElementById('winnerSubtitle');
+
+  if (scoreAfd > scoreLinke) {
+    title.textContent = '🔵 AFD gewinnt! 🎉';
+    title.style.color = '#009de0';
+    sub.textContent = `AFD: ${scoreAfd} Runden · Linke: ${scoreLinke} Runden`;
+  } else if (scoreLinke > scoreAfd) {
+    title.textContent = '🔴 Linke gewinnen! 🎉';
+    title.style.color = '#be3075';
+    sub.textContent = `Linke: ${scoreLinke} Runden · AFD: ${scoreAfd} Runden`;
+  } else {
+    title.textContent = '🤝 Unentschieden!';
+    title.style.color = '#4ecca3';
+    sub.textContent = 'Beide Parteien verlieren gleich viel 😄';
+  }
+}
+
+function restartGame() {
+  scoreAfd = 0;
+  scoreLinke = 0;
+  currentRound = 1;
+  tugPosition = 50;
+
+  document.getElementById('scoreAfd').textContent = '0';
+  document.getElementById('scoreLinke').textContent = '0';
+  document.getElementById('quoteBox').textContent = 'Klicke auf deinen Button um loszulegen!';
+  document.getElementById('quoteBox').className = 'quote-box';
+  document.getElementById('timerBar').style.width = '100%';
+  document.getElementById('comboText').textContent = '';
+  document.getElementById('winnerScreen').classList.remove('show');
+  document.getElementById('gameContent').style.display = 'block';
+
+  updateTug();
+  startRound();
+}
+
+// Auto-start
+startRound();
+</script>
+
+</body>
+</html>
